@@ -119,6 +119,28 @@ export function wavePlan(n) {
   };
 }
 
+// Wave names — every night of the forest has a name, and the WAVE
+// panel wears it (poster grammar, like the ranked entries' "SPIRITS 1
+// · THE ASHEN MAW"). Display only: no mechanic reads these.
+export const WAVE_NAMES = [
+  'FIRST EMBERS',
+  'WHISPERING PINES',
+  'EMBER BATS',
+  'THE ASHEN MAW',
+  'HOLLOW STAG',
+  'DEEPER DARK',
+  'EMBER SWARM',
+  'HOLLOW NIGHT',
+];
+
+export function waveName(n) {
+  if (n <= WAVE_NAMES.length) return WAVE_NAMES[n - 1];
+  // Past the named list the dark keeps cycling — except a Stag wave
+  // is always THE HOLLOW STAG, however late it comes.
+  if (n % 3 === 0) return 'HOLLOW STAG';
+  return ['DEEPER DARK', 'EMBER SWARM', 'HOLLOW NIGHT'][(n + 1) % 3];
+}
+
 // Small deterministic generator so staged screenshots render the same
 // clearing every time they are taken.
 export function mulberry32(seed) {

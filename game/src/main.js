@@ -3,7 +3,7 @@
 // plan, kills feed the combo and drop fuel embers, and the fire slowly
 // burns down — lose the fire or all three lives and the night ends.
 
-import { ARENA, COMBO, FIRE, FIRE_POS, FIRE_RADIUS, KEEPER, SHAKE, VIEW_H, VIEW_W, clamp, dist, wavePlan } from './config.js';
+import { ARENA, COMBO, FIRE, FIRE_POS, FIRE_RADIUS, KEEPER, SHAKE, VIEW_H, VIEW_W, clamp, dist, waveName, wavePlan } from './config.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { drawEmbers, drawFire, drawWorld, makeEmberParticles, updateEmbers } from './world.js';
@@ -35,6 +35,9 @@ const game = {
   bannerAlpha: 0,
   bannerTimer: 0,
   time: 0,
+  // Frozen at the moment of death so the game-over stats panel
+  // shows the run's real length, not the time spent staring at it.
+  finalTime: 0,
   shake: 0,
   spawnQueue: [],
   spawnTimer: 0,
@@ -72,7 +75,9 @@ function startWave(n) {
   }
   game.spawnTimer = 0.4;
   game.waveState = plan.stag ? 'boss' : 'fighting';
-  const label = plan.stag ? `WAVE ${n} — THE HOLLOW STAG` : `WAVE ${n}`;
+  // Every wave announces itself by name — the banner and the WAVE
+  // panel agree, so the frame never shows two different names.
+  const label = `WAVE ${n} — ${waveName(n)}`;
   const sub = plan.stag ? 'Something huge moves in the trees…' : 'The shadows are coming. Hold the fire.';
   showBanner(label, sub);
   if (plan.stag) {
@@ -159,6 +164,7 @@ function endGame(fireOut) {
   game.state = 'gameover';
   game.fireOut = fireOut;
   game.boss = null;
+  game.finalTime = game.time;
   // The game-over screen is a clean slate: no stray popups, shots or
   // pickups may show through the overlay afterwards.
   game.popups = [];
@@ -176,6 +182,7 @@ function resetGame() {
   game.bestCombo = 0;
   game.fuel = FIRE.startFuel;
   game.fireOut = false;
+  game.finalTime = 0;
   game.keeper = makeKeeper();
   game.enemies = [];
   game.shots = [];

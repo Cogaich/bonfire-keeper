@@ -255,8 +255,12 @@ export function drawEnemy(ctx, e, time) {
   } else {
     // HOLLOW STAG — a giant antlered shadow, the frame's monster.
     // Scaled up from its v1 art so the silhouette dominates the frame.
+    // Staged screenshots may push it further with e.stageScale — a
+    // drawing-only override set by shots.js. The hitbox (radius 60)
+    // and the fight never change, only the picture.
+    const s = e.stageScale || STAG_SCALE;
     ctx.save();
-    ctx.scale(STAG_SCALE, STAG_SCALE);
+    ctx.scale(s, s);
     const breathe = Math.sin(time * 2) * 3;
     ctx.fillStyle = '#120e26';
     ctx.beginPath();
@@ -270,14 +274,14 @@ export function drawEnemy(ctx, e, time) {
     ctx.strokeStyle = PALETTE.stagAntler;
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
-    for (const s of [-1, 1]) {
+    for (const sg of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(s * 12, -32 + breathe);
-      ctx.quadraticCurveTo(s * 30, -58 + breathe, s * 44, -52 + breathe);
-      ctx.moveTo(s * 22, -46 + breathe);
-      ctx.quadraticCurveTo(s * 34, -66 + breathe, s * 30, -74 + breathe);
-      ctx.moveTo(s * 12, -32 + breathe);
-      ctx.quadraticCurveTo(s * 8, -58 + breathe, s * -2, -66 + breathe);
+      ctx.moveTo(sg * 12, -32 + breathe);
+      ctx.quadraticCurveTo(sg * 30, -58 + breathe, sg * 44, -52 + breathe);
+      ctx.moveTo(sg * 22, -46 + breathe);
+      ctx.quadraticCurveTo(sg * 34, -66 + breathe, sg * 30, -74 + breathe);
+      ctx.moveTo(sg * 12, -32 + breathe);
+      ctx.quadraticCurveTo(sg * 8, -58 + breathe, sg * -2, -66 + breathe);
       ctx.stroke();
     }
     // Hollow eyes: two cold white pits.
@@ -296,7 +300,7 @@ export function drawEnemy(ctx, e, time) {
     // the warning reads even before the dashed line is noticed.
     if (e.telegraph > 0) {
       ctx.save();
-      ctx.scale(STAG_SCALE, STAG_SCALE);
+      ctx.scale(s, s);
       const blink = 0.55 + 0.45 * Math.sin(time * 16);
       ctx.globalAlpha = blink;
       ctx.fillStyle = '#ff5a4e';
@@ -307,11 +311,15 @@ export function drawEnemy(ctx, e, time) {
       ctx.restore();
     }
   }
+  // The hit flash is a white circle over the body — sized to the
+  // DRAWN body, so a Stag flashing at 1.3-1.55x gets a flash as big
+  // as its picture, not its 60px hitbox.
   if (e.flash > 0) {
+    const flashR = e.kind === 'stag' ? (e.stageScale || STAG_SCALE) * e.radius + 2 : e.radius + 2;
     ctx.globalAlpha = 0.6;
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(0, 0, e.radius + 2, 0, Math.PI * 2);
+    ctx.arc(0, 0, flashR, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -357,12 +365,20 @@ export function drawPopup(ctx, p) {
   const age = p.age / p.life;
   // Popups rise from the kill and never drift into the sky or the HUD:
   // clamp the drawn position into the ground band of the frame.
+  // v2: 30px type with a dark outline, so a +250 reads at thumbnail
+  // size even over the fire's bright glow.
   const px = clamp(p.x, 90, 1190);
   const py = Math.max(p.y - age * 34, POPUP_MIN_Y);
   ctx.save();
   ctx.globalAlpha = 1 - age * age;
-  ctx.font = 'bold 20px "Trebuchet MS", Verdana, sans-serif';
+  ctx.font = 'bold 30px "Trebuchet MS", Verdana, sans-serif';
   ctx.textAlign = 'center';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(4, 8, 20, 0.85)';
+  ctx.shadowColor = 'rgba(4, 8, 20, 0.9)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
+  ctx.strokeText(p.text, px, py);
   ctx.fillStyle = p.color || '#ffd76a';
   ctx.fillText(p.text, px, py);
   ctx.restore();

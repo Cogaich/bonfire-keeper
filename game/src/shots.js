@@ -46,7 +46,7 @@ export function stageShot(shot, seed) {
     shots: [],
     pickups: [],
     popups: [
-      { x: 760, y: 300, text: '+250', age: 0.4, life: 1.2, color: '#ffd76a' },
+      { x: 740, y: 310, text: '+250', age: 0.4, life: 1.2, color: '#ffd76a' },
       { x: 480, y: 350, text: '+150', age: 0.7, life: 1.2, color: '#ffd76a' },
     ],
     boss: null,
@@ -57,10 +57,15 @@ export function stageShot(shot, seed) {
   if (shot === 'cover') {
     // The cover: night, bonfire blazing, the Stag looming, HUD complete.
     // The Stag sits well inside the frame now, so its bigger silhouette
-    // reads as the giant threat instead of hugging the right edge, and
-    // low enough that its antlers clear the boss bar above it.
-    const stag = spawnEnemy('stag', 820, 315);
+    // reads as the giant threat instead of hugging the right edge.
+    // repair-6: the staged Stag draws at 1.55x (stageScale — the
+    // gameplay hitbox stays 60). Antler tips reach 74 * 1.55 = ~115px
+    // above the centre, plus breathe +/-5, so at y=330 they top out
+    // near y=210 — clear of the boss bar, whose bottom edge moved up
+    // to y=192 when the combo left the centre stack.
+    const stag = spawnEnemy('stag', 820, 330);
     stag.hp = 44;
+    stag.stageScale = 1.55;
     base.boss = stag;
     base.enemies = [stag, ...scatter(rng, FIRE_POS.x, FIRE_POS.y, 260, 7, ['wisp', 'bat', 'shade'])];
     base.pickups = [
@@ -102,8 +107,14 @@ export function stageShot(shot, seed) {
   if (shot === 'boss') {
     // The Stag charges, telegraph on, boss bar up, fire still strong.
     // Its name appears once — on the boss bar — and nowhere else.
-    const stag = spawnEnemy('stag', 810, 330);
+    // repair-6: staged at 1.55x like the cover. Antler tips reach
+    // ~115px above the centre, plus breathe +/-5, so at y=345 they
+    // top out near y=225 — 33px below the boss bar's bottom edge at
+    // y=192. Do not raise the Stag without re-checking this against
+    // the bar.
+    const stag = spawnEnemy('stag', 810, 345);
     stag.hp = 52;
+    stag.stageScale = 1.55;
     stag.telegraph = 0.6;
     base.boss = stag;
     base.wave = 5;
@@ -120,6 +131,8 @@ export function stageShot(shot, seed) {
   // gameover: the fire has died, final score on screen. The field is
   // staged empty on purpose — the render also skips every actor in
   // this state, so no popup or shadow can ghost through the overlay.
+  // repair-6: the run lasted 78 seconds, so the stats panel reads
+  // TIME SURVIVED 1:18 — a real-looking run, not a six-second one.
   base.state = 'gameover';
   base.fireOut = true;
   base.score = 3850;
@@ -131,6 +144,7 @@ export function stageShot(shot, seed) {
   base.enemies = [];
   base.popups = [];
   base.keeper = { x: 560, y: 520 };
+  base.time = 78;
   return base;
 }
 

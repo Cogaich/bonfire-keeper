@@ -100,19 +100,20 @@ for (let i = 0; i < 2; i += 1) {
 // The moon sits at (1092, 108) r52, its disc ending at y=160: pines
 // near it are capped short so no tip ever crosses the moon.
 // Centre rule: no pine in the middle may rise into the HUD stack
-// (SCORE / COMBO / hook line / boss bar, y ~20-188). The VISIBLE tip
-// of a pine is the top of its second triangle, p.y - h * 1.05 — the
-// earlier cap assumed p.y - h and still let tips through. So the
-// centre cap is computed from the true tip, and the zone is
-// |x-640| < 180: a NEAR pine at x=500 once escaped the old 130-wide
-// zone with its tip at y=123, inside the hook band. Centre tips now
-// stop at y=196, safely below the boss bar (label ~153-168, bar
-// 174-188). The dip in the middle frames the HUD like a valley.
-// Derived maxima: FAR row (base 240) h <= 41.9, NEAR row (base 249)
-// h <= 50.5 — verified by listing every treeline tip after the fix.
+// (SCORE / hook line / boss bar, y ~14-192 since repair-6 moved the
+// combo out of the centre). The VISIBLE tip of a pine is the top of
+// its second triangle, p.y - h * 1.05 — the earlier cap assumed
+// p.y - h and still let tips through. So the centre cap is computed
+// from the true tip, and the zone is |x-640| < 180: a NEAR pine at
+// x=500 once escaped the old 130-wide zone with its tip at y=123,
+// inside the hook band. Centre tips now stop at y=224, safely below
+// the boss bar (label ~149-166, bar 172-192) — the clear valley is
+// deeper than the stack needs, which frames the HUD like a valley.
+// Derived maxima: FAR row (base 240) h <= 15.2, NEAR row (base 249)
+// h <= 23.8 — verify by listing every treeline tip after the fix.
 const MOON_X = 1092;
 const MOON_GUARD = 95;
-const HUD_CLEAR_Y = 196;
+const HUD_CLEAR_Y = 224;
 function treelineRow(count, step, xOff, baseY, hMin, hMax, capH) {
   const centreMaxH = (baseY - HUD_CLEAR_Y) / 1.05;
   const row = [];
@@ -136,11 +137,17 @@ function drawSky(ctx, time) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   for (const s of STARS) {
-    // No stars behind the central HUD stack (SCORE / COMBO / hook /
-    // boss bar, x 480-800, y < 200): a bright star once sat at
+    // No stars behind the central HUD stack (SCORE / hook / boss bar,
+    // x 360-920, y < 232) or behind the right-column stack (WAVE /
+    // COMBO panels, x > 1040, y < 150): a bright star once sat at
     // (686, 130), directly under the O in "NOT", and its glow read as
-    // a Q tail — the "NQT" defect. The HUD text owns that column.
-    if (s.x > 480 && s.x < 800 && s.y < 200) continue;
+    // a Q tail — the "NQT" defect. The HUD text owns those columns,
+    // and the 560px boss bar spans the full width, so the centre
+    // guard is as wide as the bar. The right-column panels are
+    // translucent, so a twinkling star would show straight through
+    // them in live play even though the staged frames look clean.
+    if (s.x > 360 && s.x < 920 && s.y < 232) continue;
+    if (s.x > 1040 && s.y < 150) continue;
     const a = 0.35 + 0.4 * Math.abs(Math.sin(time * 0.7 + s.tw));
     ctx.globalAlpha = a;
     ctx.fillStyle = '#dfe9ff';
@@ -231,9 +238,9 @@ function drawDressing(ctx) {
   for (const b of BUSHES) {
     ctx.fillStyle = PALETTE.bush;
     ctx.beginPath();
-    ctx.arc(b.x - b.r * 0.45, b.y, b.r * 0.62, 0, Math.PI * 2);
-    ctx.arc(b.x + b.r * 0.45, b.y, b.r * 0.62, 0, Math.PI * 2);
-    ctx.arc(b.x, b.y - b.r * 0.35, b.r * 0.7, 0, Math.PI * 2);
+    ctx.arc(b.x - b.r * 0.45, b.y, b.r * 0.62, 0, 0, Math.PI * 2);
+    ctx.arc(b.x + b.r * 0.45, b.y, b.r * 0.62, 0, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y - b.r * 0.35, b.r * 0.7, 0, 0, Math.PI * 2);
     ctx.fill();
   }
   for (const st of STONES) {
@@ -306,16 +313,20 @@ export function drawWorld(ctx, time) {
 
 // The bonfire: stone ring, log stack, a flame that flickers with the
 // fuel level, and a pool of warm light on the clearing.
+// repair-6: the glow is bigger and hotter (radius 380*strength+80,
+// core alpha 0.46) — the warm-vs-cold contrast is the frame's whole
+// argument, so the fire has to be unmistakably the brightest thing
+// in it. Visual only: FIRE_RADIUS and the fuel rules never change.
 export function drawFire(ctx, time, fuel, maxFuel) {
   const strength = 0.35 + 0.65 * (fuel / maxFuel);
   const cx = FIRE_POS.x;
   const cy = FIRE_POS.y;
-  const light = ctx.createRadialGradient(cx, cy, 10, cx, cy, 300 * strength + 60);
-  light.addColorStop(0, `rgba(255, 176, 58, ${0.34 * strength})`);
-  light.addColorStop(0.55, `rgba(255, 122, 30, ${0.14 * strength})`);
+  const light = ctx.createRadialGradient(cx, cy, 10, cx, cy, 380 * strength + 80);
+  light.addColorStop(0, `rgba(255, 176, 58, ${0.46 * strength})`);
+  light.addColorStop(0.55, `rgba(255, 122, 30, ${0.20 * strength})`);
   light.addColorStop(1, 'rgba(255, 122, 30, 0)');
   ctx.fillStyle = light;
-  ctx.fillRect(cx - 380, cy - 380, 760, 760);
+  ctx.fillRect(cx - 480, cy - 480, 960, 960);
 
   ctx.fillStyle = '#3a3f45';
   for (let i = 0; i < 9; i += 1) {
